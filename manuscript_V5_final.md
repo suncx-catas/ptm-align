@@ -93,7 +93,7 @@ Protein sequences for the five detected HD-ZIP III genes and GRF6 were retrieved
 
 ### Data and code availability
 
-Raw RNA-seq data are available at NCBI SRA (SRR24464626, PRJNA970226). Salmon quantification output, ADF fingerprint data, and PTM-Align results are provided as Supplementary Data. Analysis code is deposited at https://github.com/suncx-catas/ptm-align.
+Raw RNA-seq data are available at NCBI SRA (SRR24464626, PRJNA970226). Salmon quantification output, ADF fingerprint data, and PTM-Align results are provided as Supplementary Data. Analysis code is deposited at https://github.com/suncx-catas/ptm-align (V3.0).
 
 ---
 
