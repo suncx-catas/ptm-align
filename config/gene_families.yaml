@@ -1,0 +1,43 @@
+gene_modules:
+  SCMI:
+    - WOX1
+    - WOX2
+    - WOX5
+    - WOX9
+    - WOX13
+    - KNOX1
+    - KNOX2
+    - STM
+    - BP
+    - KNAT2
+    - KNAT6
+    - KNAT7
+    - OSH1
+  PI:
+    - GRF1
+    - GRF6
+  HHI:
+    - SAUR1
+    - SAUR6B
+    - SAUR50
+  DEI:
+    - ATHB8
+    - PHB
+    - PHV
+    - REV
+    - CORONA
+    - ATHB13
+    - ATHB17
+  EMI:
+    - CLF
+    - RING1
+    - LHP1
+    - EMF2
+    - FIE
+    - MSI1
+
+hyper_parameters:
+  sigmoid_midpoint: 50
+  sigmoid_steepness: 0.1
+  umap_n_neighbors: 3
+  umap_min_dist: 0.5

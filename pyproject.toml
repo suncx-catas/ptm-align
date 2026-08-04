@@ -1,0 +1,17 @@
+[project]
+name = "ptm-align"
+version = "3.0.0"
+description = "PTM-Align: Cross-species meristem functional alignment with ADF fingerprint"
+requires-python = ">=3.8"
+dependencies = [
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "scikit-learn>=1.2.0",
+    "pandas>=2.0.0",
+    "biopython>=1.80",
+    "umap-learn>=0.5.0",
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+ptm-align = "ptm_align.cli:main"
