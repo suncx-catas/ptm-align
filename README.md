@@ -24,7 +24,8 @@ Arborescent monocots sustain stem growth for decades without secondary vascular 
 |:-----|:------------|
 | `ptm_align/` | Core Python package (`cli.py`, `core/adf.py`, `core/redundancy.py`, `utils/log.py`) |
 | `ptm_align_pipeline.py` | End-to-end PTM-Align analysis pipeline script |
-| `config/gene_families.yaml` | Custom 70-transcript meristem gene family configuration |
+| `config/gene_families.yaml` | Gene-symbol reference list (custom configs must use transcript IDs) |
+| `data/input_demo/` | Synthetic demo quant.sf + redundancy member CSV (format examples only) |
 | `tests/test_adf_calc.py` | Unit tests for ADF calculation |
 | `manuscript_V5_final.md` | Full manuscript (V5) |
 | `docs/Technical_Document_V3.0.md` | Technical documentation (V3.0) |
@@ -44,12 +45,60 @@ pip install -e .
 ## Quick Start
 
 ```bash
+# ADF from a Salmon quant.sf using the built-in transcript-ID sets.
+# data/input_demo/quant.sf is a small SYNTHETIC file for format
+# demonstration only — replace it with your own quant.sf.
 ptm-align \
   --quant data/input_demo/quant.sf \
-  --config config/gene_families.yaml \
+  --output output/results.json
+
+# Optional HD-ZIP III redundancy analysis from a real member table:
+ptm-align \
+  --quant data/input_demo/quant.sf \
   --output output/results.json \
-  --redundancy
+  --redundancy --redundancy-members data/input_demo/hdziii_members.csv
 ```
+
+**ADF definitions (two distinct quantities — not interchangeable).**
+The manuscript Methods did not state a reproducible formula, so both
+definitions are given here in full:
+
+- `detection_index = (detected / total) x 100`, detected = TPM > 0.
+  The manuscript V5 five-dimension values use this definition
+  (e.g. DEI 71.4 = 5/7 x 100). `adf_score` is the mean of the five
+  detection indices. Strengths: exactly reproducible from detection
+  counts, comparable across samples on the same panel. Weaknesses: coarse
+  resolution for small modules (PI has 2 genes, so only 0/50/100),
+  ignores expression magnitude, sensitive to sequencing depth near the
+  TPM > 0 boundary.
+- `tpm_weighted_index = (detected/total) x (module TPM / total TPM) x 100`,
+  capped at 50. Strengths: reflects expression magnitude. Weaknesses:
+  dominated by single highly expressed genes, compressed by the cap,
+  sensitive to panel composition, and bounded by 50 so it can never
+  reproduce detection-index values above 50.
+
+`adf_score` uses `detection_index` as the primary metric for
+reproducibility and cross-sample comparability on a fixed panel;
+`tpm_weighted_index` is reported as a supplementary field. Never compare
+values across the two definitions. TPM here is the share within the
+quantified reference panel, not whole-transcriptome TPM.
+
+**Redundancy CI thresholds.** The compensation-index cut-offs (0.8 / 1.5)
+are uncalibrated heuristics with no experimental validation; treat the
+editing-strategy recommendation as a hypothesis, not a decision rule.
+
+**Custom config.** `--config` entries must be transcript IDs exactly as
+they appear in the quant.sf `Name` column (e.g. `KAG1366459.1`), not gene
+symbols. If fewer than half of the configured IDs occur in quant.sf, the
+tool exits with an error instead of emitting an all-zero ADF. Note:
+`config/gene_families.yaml` in this repo lists gene symbols for reference
+and will therefore be rejected against an ID-based quant.sf.
+
+**Redundancy member table.** `--redundancy` requires
+`--redundancy-members <csv>` with columns
+`member,tpm,sequence,mir165_conserved,h3k27me3` (evidence columns are
+true/false). There is no built-in demo dataset; the CSV in
+`data/input_demo/` is a synthetic format example only.
 
 ## Data Availability
 
