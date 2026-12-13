@@ -97,6 +97,7 @@ def main():
         "adf_score": result['adf_score'],
         "index_definition": result['index_definition'],
         "match_rate": result['match_rate'],
+        "tpm_scope": result['tpm_scope'],
         "module_details": result['module_details'],
         "total_tpm": result['total_tpm']
     }

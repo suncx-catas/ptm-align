@@ -23,7 +23,7 @@ Arborescent monocots sustain stem growth for decades without secondary vascular 
 | Path | Description |
 |:-----|:------------|
 | `ptm_align/` | Core Python package (`cli.py`, `core/adf.py`, `core/redundancy.py`, `utils/log.py`) |
-| `ptm_align_pipeline.py` | End-to-end PTM-Align analysis pipeline script |
+| `ptm_align_pipeline.py` | **Deprecated stub** — former cross-species demo removed (see below); use the `ptm_align/` package |
 | `config/gene_families.yaml` | Gene-symbol reference list (custom configs must use transcript IDs) |
 | `data/input_demo/` | Synthetic demo quant.sf + redundancy member CSV (format examples only) |
 | `tests/test_adf_calc.py` | Unit tests for ADF calculation |
@@ -100,6 +100,44 @@ and will therefore be rejected against an ID-based quant.sf.
 true/false). There is no built-in demo dataset; the CSV in
 `data/input_demo/` is a synthetic format example only.
 
+**Cross-species pipeline removed.** `ptm_align_pipeline.py` formerly
+contained hand-written cross-species ADF vectors (only coconut was
+measured; the other five were unsourced estimates) and a second,
+inconsistent redundancy rule with fixed exposure rates. Both were
+deleted on 2026-12-13 so the repository contains no fabricated data
+that looks like real results; the file is now a stub that refuses to
+run. Cross-species distances/clustering from that script (including
+manuscript Figure 2 distances) are proof-of-concept only and must not
+be cited as evolutionary evidence. Real cross-species comparison
+requires per-species quantification on the same panel and the
+`detection_index` definition above.
+
+**Panel-size reconciliation (70 / 66 / 31 — unresolved, do not merge).**
+Three different counts appear in this repository and they refer to
+different things: (i) **70** transcripts (49 coconut + 21 oil palm) is
+the targeted reference panel stated in the manuscript V5; the
+70-transcript reference sequences and Supplementary Table 1 are not in
+this repository, so this count cannot be verified here. (ii) **66**
+transcript IDs (SCMI 36 + PI 2 + HHI 13 + DEI 7 + EMI 8) is the
+built-in ID set in `ptm_align/core/adf.py`, counted directly from the
+code; whether the 11 floral identity genes are inside the manuscript
+panel, and which 4 transcripts account for the 70 − 66 difference, is
+not documented — **pending verification**. (iii) **31** gene symbols
+(SCMI 13 + PI 2 + HHI 3 + DEI 7 + EMI 6) in
+`config/gene_families.yaml` is a symbol reference list only, not the
+quantification panel. Cite detection rates with their denominator
+(e.g. DEI 5/7) and do not cite a single "panel size" until the
+70-transcript list is deposited and reconciled.
+
+**TPM scope.** Every TPM value quoted in this README (e.g. HD-ZIP III
+565,845 TPM, GRF6 271,361 TPM, CLF 31,981 TPM, floral genes 0 TPM) is
+a share **within the targeted quantification panel** (panel total =
+1,000,000 TPM), not whole-transcriptome TPM. In the code, the TPM
+denominator (`total_tpm`) is the sum of TPM over all rows of the
+supplied quant.sf; for the manuscript's targeted panel that sum is
+panel-internal. TPM values from a whole-transcriptome quant.sf are not
+comparable with the manuscript values.
+
 ## Data Availability
 
 - Coconut shoot apex RNA-seq: NCBI SRA `SRR24464626` (BioProject `PRJNA970226`)
@@ -118,4 +156,4 @@ true/false). There is no built-in demo dataset; the CSV in
 ## Citation & License
 
 Sun C et al. (2026) *PTM-Align V3.0*. https://github.com/suncx-catas/ptm-align  
-Licensed under the **MIT License**.
+Licensed under the **MIT License** (see `LICENSE`).

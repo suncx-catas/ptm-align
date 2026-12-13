@@ -1,3 +1,12 @@
+# Gene-symbol reference list: 31 symbols (SCMI 13 + PI 2 + HHI 3 +
+# DEI 7 + EMI 6). This is NOT the quantification panel: the manuscript
+# states a 70-transcript targeted panel (49 coconut + 21 oil palm,
+# pending verification; list not in repo) and the built-in ID set in
+# ptm_align/core/adf.py contains 66 transcript IDs. Entries here are
+# symbols, so this file will be rejected against an ID-based quant.sf.
+# hyper_parameters below are legacy values not read by any code
+# (the sigmoid-weighted pipeline that used them was removed
+# 2026-12-13); kept only as a record, changing them has no effect.
 gene_modules:
   SCMI:
     - WOX1

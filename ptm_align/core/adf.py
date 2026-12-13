@@ -57,7 +57,14 @@ def load_gene_sets(config_path=None):
                 f"Config {config_path} has no 'gene_modules' section."
             )
         return cfg['gene_modules']
-    # Built-in defaults (coconut PTM 70-gene panel)
+    # Built-in defaults: 66 transcript IDs (SCMI 36 + PI 2 + HHI 13 +
+    # DEI 7 + EMI 8), counted from the lists below. NOTE: the
+    # manuscript states a 70-transcript panel (49 coconut + 21 oil
+    # palm); the 70-transcript list is not in this repo and the
+    # 70 - 66 difference is undocumented (pending verification).
+    # config/gene_families.yaml lists 31 gene symbols, a different
+    # reference list. Do not merge these counts. See README
+    # 'Panel-size reconciliation'.
     return {
         'SCMI': ['KAG1327006.1','KAG1327084.1','KAG1327085.1','KAG1327898.1',
                  'KAG1330368.1','KAG1331000.1','KAG1331194.1','KAG1333658.1',
@@ -96,7 +103,7 @@ def calculate_adf_from_salmon(quant_sf_path, gene_sets=None, config_path=None):
 
     Returns:
         dict with 'adf_vector', 'module_details', 'total_tpm', 'adf_score',
-        'match_rate', 'index_definition'
+        'match_rate', 'tpm_scope', 'index_definition'
     """
     if gene_sets is None:
         gene_sets = load_gene_sets(config_path)
@@ -179,6 +186,14 @@ def calculate_adf_from_salmon(quant_sf_path, gene_sets=None, config_path=None):
         'total_tpm': total_tpm,
         'adf_score': round(adf_score, 2),
         'match_rate': round(match_rate, 4),
+        'tpm_scope': (
+            'TPM denominator (total_tpm) is the sum of TPM over all '
+            'rows of the supplied quant.sf. For the manuscript '
+            'targeted panel this is a panel-internal share (panel '
+            'total = 1,000,000 TPM), NOT whole-transcriptome TPM; '
+            'values from a whole-transcriptome quant.sf are not '
+            'comparable with manuscript TPM values.'
+        ),
         'index_definition': (
             'detection_index = detected/total x 100 (manuscript V5 values use '
             'this); tpm_weighted_index = detection rate x TPM share x 100 '

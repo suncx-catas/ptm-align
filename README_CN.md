@@ -23,8 +23,8 @@
 | 路径 | 说明 |
 |:-----|:-----|
 | `ptm_align/` | 核心 Python 工具包（`cli.py`、`core/adf.py`、`core/redundancy.py`、`utils/log.py`） |
-| `ptm_align_pipeline.py` | PTM-Align 端到端分析流程脚本 |
-| `config/gene_families.yaml` | 70 个分生组织核心基因家族配置文件 |
+| `ptm_align_pipeline.py` | **已弃用存根**——原跨物种演示已删除（见下）；请用 `ptm_align/` 工具包 |
+| `config/gene_families.yaml` | 31 个基因符号对照表（非定量面板，见下对账） |
 | `tests/test_adf_calc.py` | ADF 指标计算单元测试 |
 | `manuscript_V5_final.md` | 论文完整手稿（V5） |
 | `docs/Technical_Document_V3.0.md` | 技术文档（V3.0） |
@@ -85,6 +85,33 @@ tpm_weighted_index 仅作附加字段。两种口径的数值禁止互相比较�
 列为 `member,tpm,sequence,mir165_conserved,h3k27me3`（证据列填
 true/false）。无内置演示数据；`data/input_demo/` 中的 CSV 仅为合成格式示例。
 
+**跨物种 pipeline 已删除。** `ptm_align_pipeline.py` 原含手写跨物种
+ADF 向量（仅椰子为实测，其余 5 个为无出处估计）与第二套不一致的
+冗余规则（固定 exposure_rate），已于 2026-12-13 删除，仓库内不再有
+看起来像真实结果的编造数据；该文件现为拒绝运行的存根。该脚本的
+跨物种距离/聚类（含文稿图 2 距离）仅为 proof-of-concept，不得作
+演化证据引用。真实跨物种比较须各物种同面板定量并用上文
+`detection_index` 口径重算。
+
+**面板数目对账（70 / 66 / 31——未解决，不得合并成一个数）。**
+本仓库出现三个不同的数，指不同对象：(i) **70** 个转录本（49 椰子 +
+21 油棕）是文稿 V5 所述靶向参考面板；70 转录本参考序列与
+Supplementary Table 1 不在本仓库，此数无法在此核实。(ii) **66** 个
+转录本 ID（SCMI 36 + PI 2 + HHI 13 + DEI 7 + EMI 8）是
+`ptm_align/core/adf.py` 内置 ID 集，已按代码逐个计数；11 个花特征
+基因是否在文稿面板内、70 − 66 缺的 4 个是哪 4 个，均无交代——
+**待核实**。(iii) **31** 个基因符号（SCMI 13 + PI 2 + HHI 3 + DEI 7 +
+EMI 6）在 `config/gene_families.yaml`，仅为符号对照表，不是定量面板。
+引用检出率须注明分母（如 DEI 5/7）；70 转录本清单入仓对账前，
+不得引用单一"面板规模"。
+
+**TPM 口径。** 本 README 引用的全部 TPM（如 HD-ZIP III 565,845 TPM、
+GRF6 271,361 TPM、CLF 31,981 TPM、花基因 0 TPM）均为**靶向定量
+面板内份额**（面板总 TPM = 1,000,000），不是全转录组 TPM。代码中
+TPM 分母（`total_tpm`）是所给 quant.sf 全部行的 TPM 之和；对文稿的
+靶向面板，该和即面板内份额。全转录组 quant.sf 的 TPM 与文稿数值
+不可比。
+
 ## 数据获取
 
 - 椰子茎尖转录组：NCBI SRA `SRR24464626`（BioProject `PRJNA970226`）
@@ -103,4 +130,4 @@ true/false）。无内置演示数据；`data/input_demo/` 中的 CSV 仅为合�
 ## 引用与许可
 
 Sun C et al. (2026) *PTM-Align V3.0*. https://github.com/suncx-catas/ptm-align  
-本项目基于 **MIT License** 开源。
+本项目基于 **MIT License** 开源（见 `LICENSE`）。
