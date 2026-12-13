@@ -44,12 +44,46 @@ pip install -e .
 ## 快速开始
 
 ```bash
+# 用内置转录本 ID 集计算 ADF。data/input_demo/quant.sf 是合成示例文件，
+# 仅演示格式，请替换为自己的 quant.sf。
 ptm-align \
   --quant data/input_demo/quant.sf \
-  --config config/gene_families.yaml \
+  --output output/results.json
+
+# 可选：HD-ZIP III 冗余分析，须提供真实成员表
+ptm-align \
+  --quant data/input_demo/quant.sf \
   --output output/results.json \
-  --redundancy
+  --redundancy --redundancy-members data/input_demo/hdziii_members.csv
 ```
+
+**ADF 两种口径（不同量，不可互比）。** 文稿 Methods 未给出可复算公式，
+此处补全两个定义：
+
+- `detection_index = (检出数/总数) × 100`，检出 = TPM > 0。文稿 V5
+  五维值用此口径（如 DEI 71.4 = 5/7 × 100）；`adf_score` 为五维
+  detection_index 均值。优点：可由检出计数精确复算、同面板跨样本可比。
+  缺点：小模块分辨率粗（PI 仅 2 个基因，只有 0/50/100）、不反映表达量、
+  对测序深度在 TPM>0 边界附近敏感。
+- `tpm_weighted_index = 检出率 × (模块TPM/总TPM) × 100`，上限 50。
+  优点：反映表达量。缺点：被单个高表达基因主导、被上限 50 压缩、
+  对面板构成敏感，且永远算不出 50 以上的 detection_index 值。
+
+主指标选 detection_index，理由是可复算与同面板可比性；
+tpm_weighted_index 仅作附加字段。两种口径的数值禁止互相比较。
+此处 TPM 是定量面板内的份额，不是全转录组 TPM。
+
+**冗余 CI 阈值。** 补偿指数界值 0.8/1.5 为未经校准的经验阈值、
+无实验验证，编辑策略建议只能作假说，不能作决策规则。
+
+**自定义配置。** `--config` 必须填 quant.sf `Name` 列中的转录本 ID
+（如 `KAG1366459.1`），不能填基因符号；配置 ID 在 quant.sf 中匹配率低于
+50% 时程序报错退出，不输出全零结果。仓库内 `config/gene_families.yaml`
+是基因符号对照表，对 ID 型 quant.sf 会被拒绝。
+
+**冗余成员表。** `--redundancy` 必须配合 `--redundancy-members <csv>`，
+列为 `member,tpm,sequence,mir165_conserved,h3k27me3`（证据列填
+true/false）。无内置演示数据；`data/input_demo/` 中的 CSV 仅为合成格式示例。
 
 ## 数据获取
 
