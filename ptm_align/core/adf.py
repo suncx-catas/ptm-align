@@ -1,6 +1,26 @@
-"""PTM-Align V3.0 — ADF Fingerprint Computation
-Strictly follows manuscript formula:
-Index = (Detected/Total) * (Module_TPM/Global_TPM) * 100, capped at 50%
+"""PTM-Align — ADF Fingerprint Computation
+
+Two distinct quantities are reported; they are NOT interchangeable and
+must never be compared with each other:
+
+    detection_index    = (Detected / Total) x 100
+    tpm_weighted_index = (Detected/Total) x (Module_TPM/Global_TPM) x 100,
+                         capped at 50
+    adf_score          = mean of the five detection_index values
+
+The manuscript V5 five-dimension values (e.g. DEI 71.4 = 5/7 x 100)
+correspond to detection_index. adf_score uses detection_index as the
+primary metric because it is exactly reproducible from detection counts
+and comparable across samples quantified on the same panel; its weakness
+is low resolution (coarse steps for small modules) and sensitivity to
+sequencing depth near the TPM>0 boundary. tpm_weighted_index adds
+expression magnitude but is dominated by single highly expressed genes,
+compressed by the cap of 50, and sensitive to panel composition; it is
+reported as a supplementary field only. See README for the full
+comparison.
+
+Detection is defined as TPM > 0 in the Salmon quant.sf. Note TPM here is
+the share within the quantified reference panel, not whole-transcriptome TPM.
 """
 import pandas as pd
 import numpy as np
@@ -10,11 +30,32 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
+# Minimum fraction of configured IDs that must be present in quant.sf.
+# Below this, the config almost certainly uses gene symbols while quant.sf
+# uses transcript IDs (or vice versa); fail loudly instead of emitting zeros.
+MIN_MATCH_RATE = 0.5
+
+
 def load_gene_sets(config_path=None):
-    """Load gene family definitions from YAML or use defaults."""
-    if config_path and Path(config_path).exists():
-        with open(config_path) as f:
+    """Load gene family definitions from YAML or use built-in defaults.
+
+    Config entries must be transcript IDs exactly as they appear in the
+    quant.sf ``Name`` column (e.g. KAG1366459.1), not gene symbols.
+    A non-existent config path is an error, never a silent fallback.
+    """
+    if config_path is not None:
+        path = Path(config_path)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Config file not found: {config_path}. "
+                "Refusing to silently fall back to the built-in gene sets."
+            )
+        with open(path) as f:
             cfg = yaml.safe_load(f)
+        if not cfg or 'gene_modules' not in cfg:
+            raise ValueError(
+                f"Config {config_path} has no 'gene_modules' section."
+            )
         return cfg['gene_modules']
     # Built-in defaults (coconut PTM 70-gene panel)
     return {
@@ -37,59 +78,110 @@ def load_gene_sets(config_path=None):
                 'KAG1328214.1','KAG1334139.1','KAG1340533.1','KAG1352673.1'],
     }
 
+
 def calculate_adf_from_salmon(quant_sf_path, gene_sets=None, config_path=None):
     """
     Compute 5-dimensional ADF fingerprint from Salmon quant.sf.
-    
-    Formula: Index = (Detected/Total) × (Module_TPM/Global_TPM) × 100, cap=50
-    
-    Args:
-        quant_sf_path: Path to Salmon quant.sf
-        gene_sets: Dict of module_name → gene_id_list (overrides config)
-        config_path: Path to gene_families.yaml
-        
+
+    Primary index: detection_index = (Detected/Total) x 100 (the quantity
+    behind the manuscript V5 values). Each module also reports
+    ``tpm_weighted_index``; the two are not interchangeable and the
+    latter is not part of adf_score.
+
+    Raises:
+        FileNotFoundError: config_path given but missing.
+        ValueError: quant.sf lacks required columns, total TPM is zero,
+            a module is empty, or fewer than MIN_MATCH_RATE of the
+            configured IDs are present in quant.sf (ID/symbol mismatch).
+
     Returns:
-        dict with 'adf_vector', 'module_details', 'total_tpm', 'adf_score'
+        dict with 'adf_vector', 'module_details', 'total_tpm', 'adf_score',
+        'match_rate', 'index_definition'
     """
     if gene_sets is None:
         gene_sets = load_gene_sets(config_path)
-    
+    if not gene_sets:
+        raise ValueError("Gene sets are empty; nothing to compute.")
+
     df = pd.read_csv(quant_sf_path, sep='\t')
-    total_tpm = df['TPM'].sum()
-    
+    missing = {'Name', 'TPM'} - set(df.columns)
+    if missing:
+        raise ValueError(
+            f"quant.sf {quant_sf_path} is missing required column(s): "
+            f"{sorted(missing)} (found: {list(df.columns)})."
+        )
+    # Collapse duplicate transcript rows so detected can never exceed total.
+    df = df.groupby('Name', as_index=False)['TPM'].sum()
+    total_tpm = float(df['TPM'].sum())
+    if total_tpm <= 0:
+        raise ValueError(
+            f"quant.sf {quant_sf_path} has total TPM = {total_tpm}; "
+            "cannot compute ADF from an empty quantification."
+        )
+
+    # Match-rate guard: configured IDs must actually occur in quant.sf.
+    quant_names = set(df['Name'])
+    configured = [g for genes in gene_sets.values() for g in dict.fromkeys(genes)]
+    if not configured:
+        raise ValueError("Gene sets contain no IDs; nothing to compute.")
+    matched = sum(1 for g in configured if g in quant_names)
+    match_rate = matched / len(configured)
+    if match_rate < MIN_MATCH_RATE:
+        raise ValueError(
+            f"Only {matched}/{len(configured)} configured IDs "
+            f"({match_rate:.0%}) are present in {quant_sf_path}. "
+            "This usually means the config lists gene symbols (e.g. WOX1) "
+            "while quant.sf uses transcript IDs (e.g. KAG1366459.1), or the "
+            "quantification used a different reference. Config entries must "
+            "be transcript IDs exactly as in the quant.sf Name column. "
+            "Refusing to emit an all-zero ADF."
+        )
+
     adf_vector = []
     module_details = {}
-    
+
     for module_name, gene_list in gene_sets.items():
-        subset = df[df['Name'].isin(gene_list)]
+        unique_genes = list(dict.fromkeys(gene_list))
+        total_genes = len(unique_genes)
+        if total_genes == 0:
+            raise ValueError(f"Module {module_name} has no genes configured.")
+        subset = df[df['Name'].isin(unique_genes)]
         detected = int((subset['TPM'] > 0).sum())
-        total_genes = len(gene_list)
         module_tpm = float(subset['TPM'].sum())
-        
+
         gene_ratio = detected / total_genes
         tpm_ratio = module_tpm / total_tpm
-        raw_index = gene_ratio * tpm_ratio * 100
-        capped_index = min(raw_index, 50.0)
-        
-        adf_vector.append(capped_index)
+        # Primary: detection-rate index (manuscript definition), 0-100.
+        index = gene_ratio * 100
+        # Supplementary only: TPM-weighted variant, capped at 50.
+        tpm_weighted_index = min(gene_ratio * tpm_ratio * 100, 50.0)
+
+        adf_vector.append(index)
         module_details[module_name] = {
             'detected': detected,
             'total': total_genes,
             'tpm': module_tpm,
-            'index': round(capped_index, 2),
+            'detection_index': round(index, 2),
+            'tpm_weighted_index': round(tpm_weighted_index, 2),
             'gene_ratio': round(gene_ratio, 4),
             'tpm_ratio': round(tpm_ratio, 6)
         }
-        
+
         logger.info(f"{module_name}: detected={detected}/{total_genes}, "
-                   f"gene_ratio={gene_ratio:.4f}, tpm_ratio={tpm_ratio:.6f}, "
-                   f"index={capped_index:.2f}")
-    
-    adf_score = np.mean(adf_vector)
-    
+                   f"detection_index={index:.2f}, "
+                   f"tpm_weighted_index={tpm_weighted_index:.2f}")
+
+    adf_score = float(np.mean(adf_vector))
+
     return {
         'adf_vector': np.array(adf_vector),
         'module_details': module_details,
-        'total_tpm': float(total_tpm),
-        'adf_score': round(adf_score, 2)
+        'total_tpm': total_tpm,
+        'adf_score': round(adf_score, 2),
+        'match_rate': round(match_rate, 4),
+        'index_definition': (
+            'detection_index = detected/total x 100 (manuscript V5 values use '
+            'this); tpm_weighted_index = detection rate x TPM share x 100 '
+            'capped at 50, supplementary only; the two are not comparable'
+        ),
     }
